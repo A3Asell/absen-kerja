@@ -1,4 +1,3 @@
-```html
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -97,7 +96,7 @@
                     <p class="text-xs sm:text-sm text-slate-500">Masukkan nama pekerja dan pilih capaian hasil kerja hari ini.</p>
                 </div>
                 <span class="bg-blue-100 text-blue-700 text-xs font-semibold px-3 py-1 rounded-full">
-                    Otomatis
+                    Otomatis ke Excel
                 </span>
             </div>
 
@@ -205,7 +204,7 @@
                     </div>
                 </div>
 
-                <!-- 3A. Tampilan Harga Otomatis (Read-only untuk 4 opsi standar) -->
+                <!-- 3A. Tampilan Harga Otomatis -->
                 <div id="autoPriceContainer" class="bg-slate-50 p-4 rounded-xl border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div>
                         <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 block">Harga / Upah Otomatis</span>
@@ -216,7 +215,7 @@
                     </div>
                 </div>
 
-                <!-- 3B. Input Manual Tambahan (Muncul hanya jika 'Lainnya (Isi Sendiri)' dipilih) -->
+                <!-- 3B. Input Manual Tambahan -->
                 <div id="manualInputContainer" class="hidden bg-indigo-50/60 p-5 rounded-xl border border-indigo-200 space-y-4">
                     <div class="flex items-center gap-2 text-indigo-800 font-bold text-sm">
                         <span>✎</span>
@@ -249,14 +248,13 @@
                         </svg>
                         <span class="text-base tracking-wide">Tap Absen Sekarang</span>
                     </button>
-                    <span class="text-xs text-slate-400 mt-2">Hari, tanggal, dan jam otomatis terekam saat tombol ditekan</span>
+                    <span class="text-xs text-slate-400 mt-2">Data otomatis tersimpan di perangkat & terkirim ke Google Sheets</span>
                 </div>
             </form>
         </section>
 
         <!-- Ringkasan Total Upah & Rekap Data -->
         <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-            <!-- Header Rekap & Tombol Aksi -->
             <div class="bg-slate-50 border-b border-slate-200 px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                     <h3 class="text-base font-bold text-slate-800 flex items-center gap-2">
@@ -325,7 +323,11 @@
 
     <!-- Logika JavaScript -->
     <script>
-        // Mengambil data tersimpan dari localStorage
+        // ==========================================================
+        // GANTI LINK DI BAWAH INI DENGAN URL WEB APP GOOGLE APPS SCRIPT MILIKMU
+        // ==========================================================
+        const GOOGLE_SHEETS_URL = "https://script.google.com/macros/s/MASUKKAN_URL_WEB_APP_DISINI/exec";
+
         let attendanceRecords = JSON.parse(localStorage.getItem('absensi_hasil_kerja_v1')) || [];
 
         const namaHari = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
@@ -334,12 +336,10 @@
             'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
         ];
 
-        // Format angka menjadi format Rupiah Indonesia (contoh: 191160 -> Rp 191.160)
         function formatRupiah(angka) {
             return 'Rp ' + Number(angka).toLocaleString('id-ID');
         }
 
-        // 1. Update Jam Digital & Tanggal Indonesia secara Real-Time
         function updateDateTime() {
             const now = new Date();
             const jam = String(now.getHours()).padStart(2, '0');
@@ -354,7 +354,6 @@
             document.getElementById('liveDateDisplay').textContent = `${hari}, ${tanggal} ${bulan} ${tahun}`;
         }
 
-        // 2. Mengatur tampilan Harga Otomatis vs Input Manual saat pilihan diubah
         function handleOptionChange() {
             const selectedRadio = document.querySelector('input[name="targetOption"]:checked');
             const autoPriceContainer = document.getElementById('autoPriceContainer');
@@ -364,13 +363,11 @@
             const manualPriceInput = document.getElementById('manualPriceInput');
 
             if (selectedRadio.value === 'custom') {
-                // Tampilkan input manual dan sembunyikan harga otomatis terkunci
                 autoPriceContainer.classList.add('hidden');
                 manualInputContainer.classList.remove('hidden');
                 manualResultInput.required = true;
                 manualPriceInput.required = true;
             } else {
-                // Tampilkan harga otomatis terkunci dan sembunyikan input manual
                 manualInputContainer.classList.add('hidden');
                 autoPriceContainer.classList.remove('hidden');
                 manualResultInput.required = false;
@@ -381,7 +378,6 @@
             }
         }
 
-        // 3. Notifikasi Toast (Pengganti alert)
         let toastTimer;
         function showToast(message, isError = false) {
             const toast = document.getElementById('toastMessage');
@@ -403,7 +399,6 @@
             document.getElementById('toastMessage').classList.add('hidden');
         }
 
-        // 4. Modal Konfirmasi Hapus Data (Pengganti confirm)
         function openConfirmModal() {
             if (attendanceRecords.length === 0) {
                 showToast('Tabel masih kosong, tidak ada data untuk dihapus.', true);
@@ -424,14 +419,12 @@
             showToast('Semua data rekap berhasil dihapus.');
         }
 
-        // Mencegah karakter berbahaya saat render teks ke HTML
         function escapeHTML(str) {
             return String(str).replace(/[&<>'"]/g, tag => ({
                 '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;'
             }[tag]));
         }
 
-        // 5. Merender Tabel Rekap & Menghitung Total Keseluruhan
         function renderTable() {
             const tbody = document.getElementById('attendanceTableBody');
             const tfoot = document.getElementById('tableFooter');
@@ -456,7 +449,6 @@
             tbody.innerHTML = attendanceRecords.map((item, index) => {
                 totalHarga += Number(item.price);
 
-                // Warna badge hasil kerja agar mudah dibaca
                 let badgeStyle = 'bg-blue-100 text-blue-700';
                 if (item.result === 'Tidak capai target') badgeStyle = 'bg-amber-100 text-amber-800';
                 if (item.isCustom) badgeStyle = 'bg-indigo-100 text-indigo-700';
@@ -483,7 +475,7 @@
             tfoot.classList.remove('hidden');
         }
 
-        // 6. Menangani Submit Form Absensi
+        // Menangani Submit Form & Kirim Otomatis ke Google Sheets
         document.getElementById('attendanceForm').addEventListener('submit', function(e) {
             e.preventDefault();
 
@@ -514,7 +506,6 @@
                 finalPrice = Number(selectedRadio.getAttribute('data-price'));
             }
 
-            // Ambil stempel waktu saat tombol ditekan
             const now = new Date();
             const dayDate = `${namaHari[now.getDay()]}, ${now.getDate()} ${namaBulan[now.getMonth()]} ${now.getFullYear()}`;
             const time = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
@@ -528,21 +519,34 @@
                 isCustom
             };
 
-            // Simpan ke array (urutan terbaru di paling atas) & localStorage
+            // Kirim data secara background ke Google Sheets (Excel Online)
+            if (GOOGLE_SHEETS_URL && GOOGLE_SHEETS_URL.includes("script.google.com")) {
+                fetch(GOOGLE_SHEETS_URL, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        waktu: time,
+                        tanggal: dayDate,
+                        nama: name,
+                        hasil: finalResult,
+                        harga: finalPrice
+                    })
+                }).catch(err => console.log('Kirim ke sheets:', err));
+            }
+
             attendanceRecords.unshift(newRecord);
             localStorage.setItem('absensi_hasil_kerja_v1', JSON.stringify(attendanceRecords));
 
             renderTable();
 
-            // Reset input nama & input manual setelah absen berhasil
             document.getElementById('workerName').value = '';
             document.getElementById('manualResultInput').value = '';
             document.getElementById('manualPriceInput').value = '';
 
-            showToast(`Absen ${name} (${finalResult}) berhasil direkam!`);
+            showToast(`Absen ${name} (${finalResult}) berhasil direkam & dikirim!`);
         });
 
-        // 7. Export Data ke File CSV (Excel)
         function exportToCSV() {
             if (attendanceRecords.length === 0) {
                 showToast('Belum ada data untuk di-export.', true);
@@ -557,9 +561,8 @@
             }).join('\n');
 
             const footerRow = `\n,,,,"TOTAL KESELURUHAN",${totalHarga}`;
-            const csvContent = "\uFEFF" + header + rows + footerRow; // \uFEFF agar Excel membaca UTF-8 dengan rapi
+            const csvContent = "\uFEFF" + header + rows + footerRow;
 
-            // Membuat unduhan file CSV langsung
             const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
             const url = URL.createObjectURL(blob);
             const link = document.createElement('a');
@@ -575,7 +578,6 @@
             showToast('File CSV (Excel) berhasil diunduh!');
         }
 
-        // Inisialisasi saat halaman dimuat
         window.onload = function() {
             updateDateTime();
             setInterval(updateDateTime, 1000);
@@ -585,4 +587,3 @@
     </script>
 </body>
 </html>
-```
